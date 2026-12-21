@@ -1,0 +1,37 @@
+export type ChargeStatus = 'ACTIVE' | 'COMPLETED' | 'EXPIRED';
+
+export interface UserRecord {
+  id: string;
+  email: string;
+  name: string;
+  role?: 'operator' | 'admin';
+  avatar?: string;
+  created: string;
+  updated: string;
+}
+
+export interface ChargeRecord {
+  id: string;
+  correlation_id: string;
+  woovi_identifier?: string;
+  status: ChargeStatus;
+  value: number; // integer in centavos
+  phone: string;
+  comment?: string;
+  expires_in: number; // seconds
+  expires_at?: string;
+  paid_at?: string;
+  created_by: string;
+  created_by_name?: string;
+  br_code?: string;
+  qr_code_image?: string;
+  payment_link_url?: string;
+  payer_name?: string;
+  payer_tax_id?: string;
+  transaction_id?: string;
+  created: string;
+  updated: string;
+  expand?: {
+    created_by?: UserRecord;
+  };
+}
