@@ -9,7 +9,7 @@ export function getPBClient(): PocketBase {
     const origin =
       typeof window !== 'undefined'
         ? window.location.origin
-        : process.env.NEXT_PUBLIC_PB_URL || 'https://santanense.cloud';
+        : process.env.NEXT_PUBLIC_PB_URL || 'https://pix.santanense.cloud';
     pbInstance = new PocketBase(origin);
     pbInstance.autoCancellation(false);
   }

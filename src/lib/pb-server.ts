@@ -2,7 +2,7 @@ import PocketBase from 'pocketbase';
 import type { UserRecord } from './types';
 
 function getPBUrl(): string {
-  return (process.env.PB_URL || process.env.NEXT_PUBLIC_PB_URL || 'https://santanense.cloud').replace(/\/+$/, '');
+  return (process.env.PB_URL || process.env.NEXT_PUBLIC_PB_URL || 'https://pix.santanense.cloud').replace(/\/+$/, '');
 }
 
 export async function withPBRetry<T>(fn: () => Promise<T>): Promise<T> {
