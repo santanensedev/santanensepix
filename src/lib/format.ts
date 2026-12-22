@@ -59,7 +59,15 @@ export function formatTimeBR(iso?: string | null): string {
 
 export function formatPhoneBR(raw?: string | null): string {
   if (!raw) return '—';
-  const digits = raw.replace(/\D/g, '');
+  const trimmed = raw.trim();
+  const digits = trimmed.replace(/\D/g, '');
+  if (trimmed.startsWith('+') && digits.length >= 8) {
+    const groups: string[] = [digits.slice(0, 3)];
+    for (let i = 3; i < digits.length; i += 3) {
+      groups.push(digits.slice(i, i + 3));
+    }
+    return `+${groups.join(' ')}`;
+  }
   const local = digits.startsWith('55') && digits.length >= 12 ? digits.slice(2) : digits;
   if (local.length === 11) {
     return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;

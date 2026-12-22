@@ -36,7 +36,7 @@ const EXPIRATION_PRESETS = [
   { label: '24 horas', seconds: 86400 },
 ];
 
-function maskPhoneInput(raw: string): string {
+function maskPhoneBR(raw: string): string {
   const digits = raw.replace(/\D/g, '').slice(0, 11);
   if (digits.length <= 2) return digits;
   if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
@@ -44,11 +44,29 @@ function maskPhoneInput(raw: string): string {
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
 }
 
+function maskPhoneIntl(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 15);
+  if (!digits) return '';
+  const groups: string[] = [];
+  if (digits.length <= 3) {
+    groups.push(digits);
+  } else {
+    groups.push(digits.slice(0, 3));
+    let i = 3;
+    while (i < digits.length) {
+      groups.push(digits.slice(i, i + 3));
+      i += 3;
+    }
+  }
+  return `+${groups.join(' ')}`;
+}
+
 export function NewChargeModal({ open, onClose, onCreated }: NewChargeModalProps) {
   const [valorStr, setValorStr] = useState('');
   const [phone, setPhone] = useState('');
+  const [isInternational, setIsInternational] = useState(false);
   const [comment, setComment] = useState('');
-  const [expiresIn, setExpiresIn] = useState<number>(1800);
+  const [expiresIn, setExpiresIn] = useState<number>(900);
   const [customMinutes, setCustomMinutes] = useState('');
   const [useCustomExpiry, setUseCustomExpiry] = useState(false);
 
@@ -62,14 +80,23 @@ export function NewChargeModal({ open, onClose, onCreated }: NewChargeModalProps
   function resetAndClose() {
     setValorStr('');
     setPhone('');
+    setIsInternational(false);
     setComment('');
-    setExpiresIn(1800);
+    setExpiresIn(900);
     setCustomMinutes('');
     setUseCustomExpiry(false);
     setError(null);
     setCreatedCharge(null);
     setCopied(false);
     onClose();
+  }
+
+  function handleToggleInternational() {
+    setIsInternational((prev) => {
+      const next = !prev;
+      setPhone((current) => (next ? maskPhoneIntl(current) : maskPhoneBR(current)));
+      return next;
+    });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -83,10 +110,16 @@ export function NewChargeModal({ open, onClose, onCreated }: NewChargeModalProps
     }
 
     const phoneDigits = phone.replace(/\D/g, '');
-    if (phoneDigits.length < 10) {
-      setError('Informe um telefone válido com DDD.');
+    if (isInternational) {
+      if (phoneDigits.length < 8 || phoneDigits.length > 15) {
+        setError('Informe um telefone internacional válido com código do país (8 a 15 dígitos).');
+        return;
+      }
+    } else if (phoneDigits.length < 10) {
+      setError('Informe um telefone brasileiro válido com DDD.');
       return;
     }
+    const normalizedPhone = isInternational ? `+${phoneDigits}` : phoneDigits;
 
     const finalExpiresIn = useCustomExpiry
       ? Math.round(Number(customMinutes) * 60)
@@ -108,7 +141,7 @@ export function NewChargeModal({ open, onClose, onCreated }: NewChargeModalProps
         },
         body: JSON.stringify({
           value: centavos,
-          phone: phoneDigits,
+          phone: normalizedPhone,
           comment: comment.trim(),
           expiresIn: finalExpiresIn,
         }),
@@ -200,9 +233,33 @@ export function NewChargeModal({ open, onClose, onCreated }: NewChargeModalProps
 
               {/* Telefone */}
               <div>
-                <label htmlFor="charge-phone" className="block text-xs font-bold uppercase tracking-wide text-brand-muted mb-1.5">
-                  Telefone *
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label htmlFor="charge-phone" className="block text-xs font-bold uppercase tracking-wide text-brand-muted">
+                    Telefone *
+                  </label>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isInternational}
+                    onClick={handleToggleInternational}
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-brand-muted hover:text-brand-ink transition select-none"
+                  >
+                    <span className={isInternational ? 'text-brand-teal-deep font-bold' : ''}>
+                      Internacional
+                    </span>
+                    <span
+                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                        isInternational ? 'bg-brand-teal' : 'bg-slate-300'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                          isInternational ? 'translate-x-4' : 'translate-x-1'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                </div>
                 <div className="relative">
                   <Phone className="w-4 h-4 text-brand-teal absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
@@ -211,8 +268,10 @@ export function NewChargeModal({ open, onClose, onCreated }: NewChargeModalProps
                     inputMode="tel"
                     required
                     value={phone}
-                    onChange={(e) => setPhone(maskPhoneInput(e.target.value))}
-                    placeholder="(96) 99167-1400"
+                    onChange={(e) =>
+                      setPhone(isInternational ? maskPhoneIntl(e.target.value) : maskPhoneBR(e.target.value))
+                    }
+                    placeholder={isInternational ? '+594 694 123 456' : '(96) 99167-1400'}
                     className="w-full rounded-xl border border-brand-gray bg-[#FAFAFA] pl-10 pr-4 py-3 text-sm font-medium tabular-nums text-brand-ink placeholder:text-slate-400 focus:bg-white focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20 transition"
                   />
                 </div>
