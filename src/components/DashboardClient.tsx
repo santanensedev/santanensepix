@@ -38,6 +38,7 @@ interface DashboardClientProps {
 }
 
 export function DashboardClient({ currentUser, onLogout }: DashboardClientProps) {
+  const isAdmin = currentUser.role === 'admin';
   const [charges, setCharges] = useState<ChargeRecord[]>([]);
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,23 +61,30 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
     setLoading(true);
     try {
       const pb = getPBClient();
-      const [chargesRes, usersRes] = await Promise.all([
-        pb.collection('charges').getList<ChargeRecord>(1, 200, {
-          sort: '-created',
-          expand: 'created_by',
-        }),
-        pb.collection('users').getFullList<UserRecord>({
-          sort: 'name,email',
-        }),
-      ]);
-      setCharges(chargesRes.items);
-      setUsers(usersRes);
+      const chargesPromise = pb.collection('charges').getList<ChargeRecord>(1, 200, {
+        sort: '-created',
+        expand: 'created_by',
+        ...(isAdmin ? {} : { filter: pb.filter('created_by = {:uid}', { uid: currentUser.id }) }),
+      });
+
+      if (isAdmin) {
+        const [chargesRes, usersRes] = await Promise.all([
+          chargesPromise,
+          pb.collection('users').getFullList<UserRecord>({ sort: 'name,email' }),
+        ]);
+        setCharges(chargesRes.items);
+        setUsers(usersRes);
+      } else {
+        const chargesRes = await chargesPromise;
+        setCharges(chargesRes.items);
+        setUsers([currentUser]);
+      }
     } catch (err) {
       console.error('Erro ao carregar dados:', err);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentUser, isAdmin]);
 
   useEffect(() => {
     loadData();
@@ -92,6 +100,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
         '*',
         (e) => {
           if (!active) return;
+          if (!isAdmin && e.record.created_by !== currentUser.id) return;
           if (e.action === 'create') {
             setCharges((prev) => {
               if (prev.some((c) => c.id === e.record.id)) return prev;
@@ -121,7 +130,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
       active = false;
       pb.collection('charges').unsubscribe('*').catch(() => {});
     };
-  }, []);
+  }, [currentUser.id, isAdmin]);
 
   // Filtered charges
   const filteredCharges = useMemo(() => {
@@ -129,8 +138,9 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
     const qDigits = q.replace(/\D/g, '');
 
     return charges.filter((c) => {
+      if (!isAdmin && c.created_by !== currentUser.id) return false;
       if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
-      if (userFilter !== 'ALL' && c.created_by !== userFilter) return false;
+      if (isAdmin && userFilter !== 'ALL' && c.created_by !== userFilter) return false;
 
       if (dateFrom) {
         const start = new Date(`${dateFrom}T00:00:00-03:00`);
@@ -164,7 +174,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
 
       return true;
     });
-  }, [charges, statusFilter, userFilter, dateFrom, dateTo, searchQuery]);
+  }, [charges, currentUser.id, isAdmin, statusFilter, userFilter, dateFrom, dateTo, searchQuery]);
 
   // KPI metrics computed over filtered list
   const kpis = useMemo(() => {
@@ -191,7 +201,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
 
   const activeFiltersCount = [
     statusFilter !== 'ALL',
-    userFilter !== 'ALL',
+    isAdmin && userFilter !== 'ALL',
     Boolean(dateFrom),
     Boolean(dateTo),
     Boolean(searchQuery.trim()),
@@ -442,7 +452,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
           <div
             className={`${
               showMobileFilters ? 'grid' : 'hidden md:grid'
-            } grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-2 border-t border-brand-gray/60`}
+            } grid-cols-1 sm:grid-cols-2 ${isAdmin ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-2.5 pt-2 border-t border-brand-gray/60`}
           >
             {/* Status */}
             <div>
@@ -462,25 +472,27 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
               </select>
             </div>
 
-            {/* Creator user */}
-            <div>
-              <label htmlFor="filter-user" className="block text-[10px] font-bold uppercase tracking-wide text-brand-muted mb-1">
-                Usuário criador
-              </label>
-              <select
-                id="filter-user"
-                value={userFilter}
-                onChange={(e) => setUserFilter(e.target.value)}
-                className="w-full rounded-xl border border-brand-gray bg-[#FAFAFA] px-3 py-2 text-xs font-semibold text-brand-ink focus:bg-white focus:border-brand-teal focus:outline-none"
-              >
-                <option value="ALL">Todos os usuários</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name || u.email}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {/* Creator user (admin only) */}
+            {isAdmin && (
+              <div>
+                <label htmlFor="filter-user" className="block text-[10px] font-bold uppercase tracking-wide text-brand-muted mb-1">
+                  Usuário criador
+                </label>
+                <select
+                  id="filter-user"
+                  value={userFilter}
+                  onChange={(e) => setUserFilter(e.target.value)}
+                  className="w-full rounded-xl border border-brand-gray bg-[#FAFAFA] px-3 py-2 text-xs font-semibold text-brand-ink focus:bg-white focus:border-brand-teal focus:outline-none"
+                >
+                  <option value="ALL">Todos os usuários</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name || u.email}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {/* Date From */}
             <div>

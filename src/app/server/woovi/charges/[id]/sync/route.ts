@@ -23,6 +23,10 @@ export async function POST(
     const pb = await getAdminPB();
     const existing = await withPBRetry(() => pb.collection('charges').getOne<ChargeRecord>(id));
 
+    if (user.role !== 'admin' && existing.created_by !== user.id) {
+      return NextResponse.json({ error: 'Acesso negado a esta cobrança.' }, { status: 403 });
+    }
+
     const lookupId = existing.correlation_id || existing.woovi_identifier;
     if (!lookupId) {
       return NextResponse.json({ error: 'Cobrança sem correlationID para consulta.' }, { status: 400 });
