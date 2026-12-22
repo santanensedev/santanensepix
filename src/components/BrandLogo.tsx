@@ -38,7 +38,7 @@ export function BrandLogo({ variant = 'default', size = 'md' }: BrandLogoProps) 
 
       <div className="flex items-center gap-1.5">
         <span
-          className={`font-extrabold tracking-[0.14em] uppercase ${textSize} ${
+          className={`font-nasalization tracking-[0.12em] uppercase ${textSize} ${
             variant === 'light' ? 'text-white' : 'text-brand-teal'
           }`}
         >

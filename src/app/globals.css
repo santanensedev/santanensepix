@@ -2,8 +2,21 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Nasalization';
+  src: url('/fonts/nasalization.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --font-montserrat: 'Montserrat', system-ui, -apple-system, sans-serif;
+  --font-nasalization: 'Nasalization', 'Montserrat', system-ui, sans-serif;
+}
+
+.font-nasalization {
+  font-family: var(--font-nasalization);
 }
 
 @layer utilities {

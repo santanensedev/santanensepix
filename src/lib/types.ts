@@ -5,6 +5,7 @@ export interface UserRecord {
   email: string;
   name: string;
   role?: 'operator' | 'admin';
+  agencia?: string;
   avatar?: string;
   created: string;
   updated: string;
@@ -23,6 +24,7 @@ export interface ChargeRecord {
   paid_at?: string;
   created_by: string;
   created_by_name?: string;
+  agencia?: string;
   br_code?: string;
   qr_code_image?: string;
   payment_link_url?: string;

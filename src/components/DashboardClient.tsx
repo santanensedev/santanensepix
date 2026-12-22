@@ -48,6 +48,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
 
   // Filters
   const [statusFilter, setStatusFilter] = useState<'ALL' | ChargeStatus>('ALL');
+  const [agenciaFilter, setAgenciaFilter] = useState<string>('ALL');
   const [userFilter, setUserFilter] = useState<string>('ALL');
   const [dateFrom, setDateFrom] = useState<string>('');
   const [dateTo, setDateTo] = useState<string>('');
@@ -135,6 +136,19 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
     };
   }, [currentUser.id, isAdmin]);
 
+  // Unique agencies for admin filter
+  const agencies = useMemo(() => {
+    const set = new Set<string>();
+    for (const u of users) {
+      if (u.agencia?.trim()) set.add(u.agencia.trim());
+    }
+    for (const c of charges) {
+      const ag = (c.agencia || c.expand?.created_by?.agencia || '').trim();
+      if (ag) set.add(ag);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  }, [users, charges]);
+
   // Filtered charges
   const filteredCharges = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -143,6 +157,10 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
     return charges.filter((c) => {
       if (!isAdmin && c.created_by !== currentUser.id) return false;
       if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
+      if (isAdmin && agenciaFilter !== 'ALL') {
+        const chargeAgencia = (c.agencia || c.expand?.created_by?.agencia || '').trim();
+        if (chargeAgencia !== agenciaFilter) return false;
+      }
       if (isAdmin && userFilter !== 'ALL' && c.created_by !== userFilter) return false;
 
       if (dateFrom) {
@@ -159,6 +177,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
           c.comment || '',
           c.payer_name || '',
           c.created_by_name || '',
+          c.agencia || c.expand?.created_by?.agencia || '',
           c.correlation_id || '',
           c.phone || '',
           c.payer_tax_id || '',
@@ -177,7 +196,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
 
       return true;
     });
-  }, [charges, currentUser.id, isAdmin, statusFilter, userFilter, dateFrom, dateTo, searchQuery]);
+  }, [charges, currentUser.id, isAdmin, statusFilter, agenciaFilter, userFilter, dateFrom, dateTo, searchQuery]);
 
   // KPI metrics computed over filtered list
   const kpis = useMemo(() => {
@@ -204,6 +223,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
 
   const activeFiltersCount = [
     statusFilter !== 'ALL',
+    isAdmin && agenciaFilter !== 'ALL',
     isAdmin && userFilter !== 'ALL',
     Boolean(dateFrom),
     Boolean(dateTo),
@@ -212,6 +232,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
 
   function clearFilters() {
     setStatusFilter('ALL');
+    setAgenciaFilter('ALL');
     setUserFilter('ALL');
     setDateFrom('');
     setDateTo('');
@@ -238,6 +259,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
       'Telefone',
       'Comentario',
       'Criado por',
+      'Agencia',
       'Pagador Nome',
       'Pagador CPF/CNPJ',
       'Pago em',
@@ -250,6 +272,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
       formatPhoneBR(c.phone),
       (c.comment || '').replace(/"/g, '""'),
       (c.expand?.created_by?.name || c.created_by_name || '').replace(/"/g, '""'),
+      (c.agencia || c.expand?.created_by?.agencia || '').replace(/"/g, '""'),
       (c.payer_name || '').replace(/"/g, '""'),
       formatTaxIdBR(c.payer_tax_id),
       formatDateTimeBR(c.paid_at),
@@ -466,7 +489,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
           <div
             className={`${
               showMobileFilters ? 'grid' : 'hidden md:grid'
-            } grid-cols-1 sm:grid-cols-2 ${isAdmin ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-2.5 pt-2 border-t border-brand-gray/60`}
+            } grid-cols-1 sm:grid-cols-2 ${isAdmin ? 'lg:grid-cols-6' : 'lg:grid-cols-4'} gap-2.5 pt-2 border-t border-brand-gray/60`}
           >
             {/* Status */}
             <div>
@@ -486,6 +509,28 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
               </select>
             </div>
 
+            {/* Agency (admin only) */}
+            {isAdmin && (
+              <div>
+                <label htmlFor="filter-agencia" className="block text-[10px] font-bold uppercase tracking-wide text-brand-muted mb-1">
+                  Agência
+                </label>
+                <select
+                  id="filter-agencia"
+                  value={agenciaFilter}
+                  onChange={(e) => setAgenciaFilter(e.target.value)}
+                  className="w-full rounded-xl border border-brand-gray bg-[#FAFAFA] px-3 py-2 text-xs font-semibold text-brand-ink focus:bg-white focus:border-brand-teal focus:outline-none"
+                >
+                  <option value="ALL">Todas as agências</option>
+                  {agencies.map((ag) => (
+                    <option key={ag} value={ag}>
+                      {ag}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             {/* Creator user (admin only) */}
             {isAdmin && (
               <div>
@@ -499,11 +544,13 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
                   className="w-full rounded-xl border border-brand-gray bg-[#FAFAFA] px-3 py-2 text-xs font-semibold text-brand-ink focus:bg-white focus:border-brand-teal focus:outline-none"
                 >
                   <option value="ALL">Todos os usuários</option>
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name || u.email}
-                    </option>
-                  ))}
+                  {users
+                    .filter((u) => agenciaFilter === 'ALL' || (u.agencia?.trim() || '') === agenciaFilter)
+                    .map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name || u.email}
+                      </option>
+                    ))}
                 </select>
               </div>
             )}
@@ -704,8 +751,15 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
                               <span className="text-xs text-slate-400">—</span>
                             )}
                           </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap text-xs font-semibold text-brand-ink">
-                            {charge.expand?.created_by?.name || charge.created_by_name || '—'}
+                          <td className="py-3.5 px-4 whitespace-nowrap text-xs">
+                            <div className="font-semibold text-brand-ink">
+                              {charge.expand?.created_by?.name || charge.created_by_name || '—'}
+                            </div>
+                            {(charge.agencia || charge.expand?.created_by?.agencia) && (
+                              <div className="text-[11px] text-brand-muted">
+                                {charge.agencia || charge.expand?.created_by?.agencia}
+                              </div>
+                            )}
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap text-right">
                             <div className="inline-flex items-center gap-1.5">

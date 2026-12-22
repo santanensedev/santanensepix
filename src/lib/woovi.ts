@@ -1,4 +1,5 @@
 import type { ChargeStatus } from './types';
+import { formatPhoneBR } from './format';
 
 function getWooviConfig() {
   const apiUrl = (process.env.WOOVI_API_URL || 'https://api.woovi.com').replace(/\/+$/, '');
@@ -112,18 +113,21 @@ export async function createWooviCharge(input: WooviCreateChargeInput): Promise<
     throw new Error('WOOVI_APP_ID não configurado nas variáveis de ambiente do servidor.');
   }
 
+  const formattedPhone = formatPhoneBR(input.phone);
+  const trimmedComment = input.comment?.trim() || '';
+  const wooviComment = trimmedComment
+    ? `Tel: ${formattedPhone} - ${trimmedComment}`
+    : `Tel: ${formattedPhone}`;
+
   const body: Record<string, unknown> = {
     correlationID: input.correlationID,
     value: input.value,
     expiresIn: input.expiresIn,
+    comment: wooviComment.slice(0, 140),
     additionalInfo: [
       { key: 'Telefone', value: input.phone },
     ],
   };
-
-  if (input.comment && input.comment.trim()) {
-    body.comment = input.comment.trim().slice(0, 140);
-  }
 
   const res = await fetch(`${apiUrl}/api/v1/charge`, {
     method: 'POST',

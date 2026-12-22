@@ -57,6 +57,7 @@ export async function POST(request: Request) {
 
     const pb = await getAdminPB();
     const createdByName = user.name?.trim() || user.email;
+    const userAgencia = user.agencia?.trim() || '';
 
     const record = await withPBRetry(() =>
       pb.collection('charges').create<ChargeRecord>({
@@ -70,6 +71,7 @@ export async function POST(request: Request) {
         expires_at: wooviCharge.expiresDate,
         created_by: user.id,
         created_by_name: createdByName,
+        agencia: userAgencia,
         br_code: wooviCharge.brCode,
         qr_code_image: wooviCharge.qrCodeImage,
         payment_link_url: wooviCharge.paymentLinkUrl,
