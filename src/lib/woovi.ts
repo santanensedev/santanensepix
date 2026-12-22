@@ -116,8 +116,8 @@ export async function createWooviCharge(input: WooviCreateChargeInput): Promise<
   const formattedPhone = formatPhoneBR(input.phone);
   const trimmedComment = input.comment?.trim() || '';
   const wooviComment = trimmedComment
-    ? `Tel: ${formattedPhone} - ${trimmedComment}`
-    : `Tel: ${formattedPhone}`;
+    ? `${formattedPhone} - ${trimmedComment}`
+    : formattedPhone;
 
   const body: Record<string, unknown> = {
     correlationID: input.correlationID,
