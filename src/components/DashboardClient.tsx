@@ -16,6 +16,7 @@ import {
   Download,
   SlidersHorizontal,
   ChevronRight,
+  KeyRound,
 } from 'lucide-react';
 import { getPBClient } from '@/lib/pb-client';
 import {
@@ -31,6 +32,7 @@ import type { ChargeRecord, ChargeStatus, UserRecord } from '@/lib/types';
 import { BrandLogo } from './BrandLogo';
 import { NewChargeModal } from './NewChargeModal';
 import { ChargeDetailModal } from './ChargeDetailModal';
+import { ChangePasswordModal } from './ChangePasswordModal';
 
 interface DashboardClientProps {
   currentUser: UserRecord;
@@ -54,6 +56,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
 
   // Modals & UI feedback
   const [newModalOpen, setNewModalOpen] = useState(false);
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [selectedCharge, setSelectedCharge] = useState<ChargeRecord | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -303,6 +306,17 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
                 {currentUser.email}
               </span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setPasswordModalOpen(true)}
+              className="inline-flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
+              title="Alterar minha senha"
+              aria-label="Alterar minha senha"
+            >
+              <KeyRound className="w-4 h-4" />
+              <span className="hidden lg:inline">Senha</span>
+            </button>
 
             <button
               type="button"
@@ -751,6 +765,11 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
           setCharges((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
           setSelectedCharge((prev) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
         }}
+      />
+      <ChangePasswordModal
+        open={passwordModalOpen}
+        currentUser={currentUser}
+        onClose={() => setPasswordModalOpen(false)}
       />
     </div>
   );
