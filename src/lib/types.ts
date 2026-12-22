@@ -20,6 +20,7 @@ export interface ChargeRecord {
   phone: string;
   comment?: string;
   expires_in: number; // seconds
+  woovi_created_at?: string;
   expires_at?: string;
   paid_at?: string;
   created_by: string;

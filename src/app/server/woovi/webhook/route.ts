@@ -93,6 +93,9 @@ export async function POST(request: Request) {
         updateData.status = nextStatus;
       }
     }
+    if (extracted.createdAt && !existing.woovi_created_at) {
+      updateData.woovi_created_at = extracted.createdAt;
+    }
     if (paidAt && !existing.paid_at) {
       updateData.paid_at = paidAt;
     } else if (nextStatus === 'COMPLETED' && !existing.paid_at) {

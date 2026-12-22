@@ -68,6 +68,7 @@ export async function POST(request: Request) {
         phone,
         comment,
         expires_in: expiresIn,
+        woovi_created_at: wooviCharge.createdAt,
         expires_at: wooviCharge.expiresDate,
         created_by: user.id,
         created_by_name: createdByName,

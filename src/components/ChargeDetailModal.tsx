@@ -190,7 +190,9 @@ export function ChargeDetailModal({ charge, onClose, onUpdated }: ChargeDetailMo
               <span className="text-[11px] font-semibold text-brand-muted uppercase inline-flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-brand-teal" /> Criada em
               </span>
-              <p className="font-semibold tabular-nums text-brand-ink mt-0.5">{formatDateTimeBR(charge.created)}</p>
+              <p className="font-semibold tabular-nums text-brand-ink mt-0.5">
+                {formatDateTimeBR(charge.woovi_created_at || charge.created)}
+              </p>
             </div>
 
             <div className="p-3 rounded-xl border border-brand-gray">

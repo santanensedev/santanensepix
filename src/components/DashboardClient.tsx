@@ -66,7 +66,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
     try {
       const pb = getPBClient();
       const chargesPromise = pb.collection('charges').getList<ChargeRecord>(1, 200, {
-        sort: '-created',
+        sort: '-woovi_created_at,-created',
         expand: 'created_by',
         ...(isAdmin ? {} : { filter: pb.filter('created_by = {:uid}', { uid: currentUser.id }) }),
       });
@@ -163,13 +163,14 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
       }
       if (isAdmin && userFilter !== 'ALL' && c.created_by !== userFilter) return false;
 
+      const createdTimestamp = c.woovi_created_at || c.created;
       if (dateFrom) {
         const start = new Date(`${dateFrom}T00:00:00-03:00`);
-        if (new Date(c.created) < start) return false;
+        if (new Date(createdTimestamp) < start) return false;
       }
       if (dateTo) {
         const end = new Date(`${dateTo}T23:59:59.999-03:00`);
-        if (new Date(c.created) > end) return false;
+        if (new Date(createdTimestamp) > end) return false;
       }
 
       if (q) {
@@ -266,7 +267,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
       'CorrelationID',
     ];
     const rows = filteredCharges.map((c) => [
-      formatDateTimeBR(c.created),
+      formatDateTimeBR(c.woovi_created_at || c.created),
       STATUS_META[c.status]?.label || c.status,
       (c.value / 100).toFixed(2).replace('.', ','),
       formatPhoneBR(c.phone),
@@ -641,7 +642,8 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
                             {formatBRL(charge.value)}
                           </p>
                           <p className="text-xs text-brand-muted tabular-nums">
-                            {formatDateShortBR(charge.created)} às {formatTimeBR(charge.created)}
+                            {formatDateShortBR(charge.woovi_created_at || charge.created)} às{' '}
+                            {formatTimeBR(charge.woovi_created_at || charge.created)}
                           </p>
                         </div>
                         <span
@@ -713,8 +715,12 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
                           className="hover:bg-brand-teal-soft/30 transition cursor-pointer"
                         >
                           <td className="py-3.5 px-4 whitespace-nowrap tabular-nums">
-                            <div className="font-semibold text-brand-ink">{formatDateShortBR(charge.created)}</div>
-                            <div className="text-xs text-brand-muted">{formatTimeBR(charge.created)}</div>
+                            <div className="font-semibold text-brand-ink">
+                              {formatDateShortBR(charge.woovi_created_at || charge.created)}
+                            </div>
+                            <div className="text-xs text-brand-muted">
+                              {formatTimeBR(charge.woovi_created_at || charge.created)}
+                            </div>
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap font-extrabold tabular-nums text-brand-ink">
                             {formatBRL(charge.value)}

@@ -23,6 +23,7 @@ export interface WooviNormalizedCharge {
   brCode: string;
   qrCodeImage: string;
   paymentLinkUrl: string;
+  createdAt: string;
   expiresDate: string;
   paidAt: string;
   payerName: string;
@@ -99,6 +100,7 @@ export function extractWooviChargeData(payload: Record<string, unknown>): Partia
     brCode: typeof charge.brCode === 'string' ? charge.brCode : '',
     qrCodeImage: typeof charge.qrCodeImage === 'string' ? charge.qrCodeImage : '',
     paymentLinkUrl: typeof charge.paymentLinkUrl === 'string' ? charge.paymentLinkUrl : '',
+    createdAt: typeof charge.createdAt === 'string' ? charge.createdAt : '',
     expiresDate: typeof charge.expiresDate === 'string' ? charge.expiresDate : '',
     paidAt,
     payerName,
@@ -157,6 +159,7 @@ export async function createWooviCharge(input: WooviCreateChargeInput): Promise<
     brCode: extracted.brCode || (typeof data.brCode === 'string' ? data.brCode : ''),
     qrCodeImage: extracted.qrCodeImage || '',
     paymentLinkUrl: extracted.paymentLinkUrl || '',
+    createdAt: extracted.createdAt || new Date().toISOString(),
     expiresDate: extracted.expiresDate || new Date(Date.now() + input.expiresIn * 1000).toISOString(),
     paidAt: extracted.paidAt || '',
     payerName: extracted.payerName || '',

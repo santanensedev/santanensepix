@@ -38,6 +38,9 @@ export async function POST(
     if (latest.status && latest.status !== existing.status) {
       updatePayload.status = latest.status;
     }
+    if (latest.createdAt && latest.createdAt !== existing.woovi_created_at) {
+      updatePayload.woovi_created_at = latest.createdAt;
+    }
     if (latest.paidAt && !existing.paid_at) {
       updatePayload.paid_at = latest.paidAt;
     }
