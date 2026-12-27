@@ -1,4 +1,4 @@
-export type ChargeStatus = 'ACTIVE' | 'COMPLETED' | 'EXPIRED';
+export type ChargeStatus = 'ACTIVE' | 'COMPLETED' | 'EXPIRED' | 'REFUNDED';
 
 export interface UserRecord {
   id: string;
@@ -23,6 +23,8 @@ export interface ChargeRecord {
   woovi_created_at?: string;
   expires_at?: string;
   paid_at?: string;
+  refunded_at?: string;
+  refunded_value?: number;
   created_by: string;
   created_by_name?: string;
   agencia?: string;

@@ -154,6 +154,15 @@ export function ChargeDetailModal({ charge, onClose, onUpdated }: ChargeDetailMo
                     <span className="font-semibold tabular-nums text-emerald-700">{formatDateTimeBR(charge.paid_at)}</span>
                   </div>
                 )}
+                {charge.status === 'REFUNDED' && (
+                  <div className="sm:col-span-2 pt-2 border-t border-brand-teal/20">
+                    <span className="block text-[11px] font-semibold text-rose-700 uppercase">Estorno confirmado</span>
+                    <span className="font-bold tabular-nums text-rose-800">
+                      {charge.refunded_value ? formatBRL(charge.refunded_value) : formatBRL(charge.value)}
+                      {charge.refunded_at ? ` · ${formatDateTimeBR(charge.refunded_at)}` : ''}
+                    </span>
+                  </div>
+                )}
               </div>
             ) : (
               <p className="text-xs text-brand-muted">

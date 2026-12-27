@@ -122,4 +122,10 @@ export const STATUS_META = {
     badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
     dotClass: 'bg-slate-400',
   },
+  REFUNDED: {
+    label: 'Estornado',
+    shortLabel: 'Estornado',
+    badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
+    dotClass: 'bg-rose-500',
+  },
 } as const;

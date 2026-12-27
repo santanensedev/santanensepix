@@ -88,8 +88,8 @@ export async function POST(request: Request) {
 
     const updateData: Record<string, unknown> = {};
     if (nextStatus && nextStatus !== existing.status) {
-      // Never regress a COMPLETED charge back to ACTIVE/EXPIRED
-      if (existing.status !== 'COMPLETED') {
+      // Never regress a REFUNDED or COMPLETED charge back to ACTIVE/EXPIRED
+      if (existing.status !== 'REFUNDED' && existing.status !== 'COMPLETED') {
         updateData.status = nextStatus;
       }
     }

@@ -33,6 +33,7 @@ export interface WooviNormalizedCharge {
 
 function normalizeStatus(raw?: string | null): ChargeStatus {
   const s = (raw || '').toUpperCase();
+  if (s === 'REFUNDED') return 'REFUNDED';
   if (s === 'COMPLETED' || s === 'PAID') return 'COMPLETED';
   if (s === 'EXPIRED') return 'EXPIRED';
   return 'ACTIVE';
@@ -192,4 +193,67 @@ export async function fetchWooviCharge(correlationID: string): Promise<Partial<W
   }
 
   return extractWooviChargeData(data);
+}
+
+export interface WooviRefundSummary {
+  isRefunded: boolean;
+  totalRefundedValue: number;
+  refundedAt: string;
+}
+
+export async function fetchWooviChargeRefunds(correlationID: string): Promise<WooviRefundSummary> {
+  const { apiUrl, appId } = getWooviConfig();
+  if (!appId) {
+    return { isRefunded: false, totalRefundedValue: 0, refundedAt: '' };
+  }
+
+  try {
+    const res = await fetch(`${apiUrl}/api/v1/charge/${encodeURIComponent(correlationID)}/refund`, {
+      method: 'GET',
+      headers: {
+        Authorization: appId,
+      },
+      cache: 'no-store',
+    });
+
+    if (!res.ok) {
+      return { isRefunded: false, totalRefundedValue: 0, refundedAt: '' };
+    }
+
+    const data = (await res.json().catch(() => ({}))) as {
+      refunds?: Array<{
+        status?: string;
+        value?: number;
+        time?: string;
+      }>;
+    };
+
+    const list = Array.isArray(data.refunds) ? data.refunds : [];
+    const confirmed = list.filter(
+      (r) => String(r.status || '').toUpperCase() === 'CONFIRMED'
+    );
+
+    if (confirmed.length === 0) {
+      return { isRefunded: false, totalRefundedValue: 0, refundedAt: '' };
+    }
+
+    const totalRefundedValue = confirmed.reduce(
+      (acc, r) => acc + (typeof r.value === 'number' ? Math.round(r.value) : 0),
+      0
+    );
+
+    const sortedTimes = confirmed
+      .map((r) => r.time || '')
+      .filter(Boolean)
+      .sort();
+    const refundedAt = sortedTimes[sortedTimes.length - 1] || '';
+
+    return {
+      isRefunded: true,
+      totalRefundedValue,
+      refundedAt,
+    };
+  } catch {
+    return { isRefunded: false, totalRefundedValue: 0, refundedAt: '' };
+  }
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAdminPB, verifyUserFromRequest, withPBRetry } from '@/lib/pb-server';
-import { fetchWooviCharge } from '@/lib/woovi';
+import { fetchWooviCharge, fetchWooviChargeRefunds } from '@/lib/woovi';
 import type { ChargeRecord } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -32,11 +32,25 @@ export async function POST(
       return NextResponse.json({ error: 'Cobrança sem correlationID para consulta.' }, { status: 400 });
     }
 
-    const latest = await fetchWooviCharge(lookupId);
+    const [latest, refundSummary] = await Promise.all([
+      fetchWooviCharge(lookupId),
+      fetchWooviChargeRefunds(lookupId),
+    ]);
 
     const updatePayload: Record<string, unknown> = {};
-    if (latest.status && latest.status !== existing.status) {
-      updatePayload.status = latest.status;
+    const resolvedStatus = refundSummary.isRefunded ? 'REFUNDED' : latest.status;
+    if (resolvedStatus && resolvedStatus !== existing.status) {
+      updatePayload.status = resolvedStatus;
+    }
+    if (refundSummary.isRefunded) {
+      if (refundSummary.totalRefundedValue && refundSummary.totalRefundedValue !== existing.refunded_value) {
+        updatePayload.refunded_value = refundSummary.totalRefundedValue;
+      }
+      if (refundSummary.refundedAt && !existing.refunded_at) {
+        updatePayload.refunded_at = refundSummary.refundedAt;
+      } else if (!existing.refunded_at) {
+        updatePayload.refunded_at = new Date().toISOString();
+      }
     }
     if (latest.createdAt && latest.createdAt !== existing.woovi_created_at) {
       updatePayload.woovi_created_at = latest.createdAt;

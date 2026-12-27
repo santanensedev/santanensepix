@@ -507,6 +507,7 @@ export function DashboardClient({ currentUser, onLogout }: DashboardClientProps)
                 <option value="ACTIVE">Aguardando pagamento</option>
                 <option value="COMPLETED">Pago</option>
                 <option value="EXPIRED">Expirado</option>
+                <option value="REFUNDED">Estornado</option>
               </select>
             </div>
 
